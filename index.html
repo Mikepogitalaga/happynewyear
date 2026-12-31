@@ -534,9 +534,14 @@
 
     function pickShape() {
       const r = Math.random();
-      if (r < 0.42) return "heart";
-      if (r < 0.62) return "star";
-      if (r < 0.80) return "ring";
+      if (r < 0.28) return "heart";
+      if (r < 0.40) return "star";
+      if (r < 0.52) return "flower";
+      if (r < 0.62) return "butterfly";
+      if (r < 0.71) return "diamond";
+      if (r < 0.80) return "spiral";
+      if (r < 0.88) return "doubleRing";
+      if (r < 0.94) return "smiley";
       return "burst";
     }
 
@@ -632,27 +637,272 @@
         return;
       }
 
+      if (shape === "star") {
+        const points = 5;
+        const outerR = Math.min(W, H) * (mobile ? 0.14 : 0.18);
+        const innerR = outerR * 0.44;
+        const total = mobile ? 70 : 100;
+        const segs = points * 2;
+        const perSeg = Math.max(4, Math.floor(total / segs));
+        const rot = -Math.PI / 2 + random(-0.25, 0.25);
+
+        for (let s = 0; s < segs; s++) {
+          const a1 = rot + (s / segs) * Math.PI * 2;
+          const a2 = rot + ((s + 1) / segs) * Math.PI * 2;
+          const r1 = s % 2 === 0 ? outerR : innerR;
+          const r2 = s % 2 === 0 ? innerR : outerR;
+          const x1 = Math.cos(a1) * r1, y1 = Math.sin(a1) * r1;
+          const x2 = Math.cos(a2) * r2, y2 = Math.sin(a2) * r2;
+
+          for (let j = 0; j < perSeg; j++) {
+            const f = j / perSeg;
+            explosions.push({
+              x, y,
+              vx: (x1 + (x2 - x1) * f) * 1.35,
+              vy: (y1 + (y2 - y1) * f) * 1.35,
+              life: 1,
+              decay: random(0.48, 0.75),
+              color,
+              size: random(1.9, 3.0),
+              dragFactor: 0.962,
+              gravityScale: 0.32
+            });
+          }
+        }
+        return;
+      }
+
+      if (shape === "flower") {
+        const petals = 5;
+        const petalCount = mobile ? 75 : 115;
+        const scale = Math.min(W, H) * (mobile ? 0.17 : 0.21);
+        const rot = random(0, Math.PI * 2);
+
+        for (let i = 0; i < petalCount; i++) {
+          const t = (i / petalCount) * Math.PI * 2;
+          const r = scale * (0.45 + 0.55 * Math.abs(Math.cos((petals * t) / 2)));
+          explosions.push({
+            x, y,
+            vx: Math.cos(t + rot) * r,
+            vy: Math.sin(t + rot) * r,
+            life: 1,
+            decay: random(0.48, 0.76),
+            color,
+            size: random(1.8, 3.0),
+            dragFactor: 0.962,
+            gravityScale: 0.35
+          });
+        }
+
+        const coreCount = mobile ? 14 : 22;
+        for (let i = 0; i < coreCount; i++) {
+          const a = (i / coreCount) * Math.PI * 2;
+          const r = random(18, 42);
+          explosions.push({
+            x, y,
+            vx: Math.cos(a) * r,
+            vy: Math.sin(a) * r,
+            life: 1,
+            decay: random(0.6, 0.9),
+            color: "#fff4b8",
+            size: random(1.6, 2.4),
+            dragFactor: 0.955,
+            gravityScale: 0.35
+          });
+        }
+        return;
+      }
+
+      if (shape === "butterfly") {
+        const count = mobile ? 90 : 135;
+        const scale = Math.min(W, H) * (mobile ? 0.045 : 0.055);
+        for (let i = 0; i < count; i++) {
+          const t = (i / count) * Math.PI * 2;
+          const factor = Math.exp(Math.cos(t)) - 2 * Math.cos(4 * t) - Math.pow(Math.sin(t / 12), 5);
+          const bx = Math.sin(t) * factor * scale;
+          const by = -Math.cos(t) * factor * scale;
+          explosions.push({
+            x, y,
+            vx: bx * 1.4,
+            vy: by * 1.4,
+            life: 1,
+            decay: random(0.45, 0.72),
+            color: i % 5 === 0 ? "#ffffff" : color,
+            size: random(1.7, 2.8),
+            dragFactor: 0.962,
+            gravityScale: 0.28
+          });
+        }
+        return;
+      }
+
+      if (shape === "diamond") {
+        const outerR = Math.min(W, H) * (mobile ? 0.16 : 0.2);
+        const rot = random(-0.18, 0.18);
+        const verts = [
+          { x: 0, y: -outerR },
+          { x: outerR * 0.72, y: 0 },
+          { x: 0, y: outerR },
+          { x: -outerR * 0.72, y: 0 }
+        ].map((v) => ({
+          x: v.x * Math.cos(rot) - v.y * Math.sin(rot),
+          y: v.x * Math.sin(rot) + v.y * Math.cos(rot)
+        }));
+        const perSide = mobile ? 15 : 22;
+
+        [1, 0.55].forEach((layerScale, layerIdx) => {
+          for (let s = 0; s < 4; s++) {
+            const p1 = verts[s];
+            const p2 = verts[(s + 1) % 4];
+            const steps = layerIdx === 0 ? perSide : Math.floor(perSide * 0.65);
+            for (let j = 0; j < steps; j++) {
+              const f = j / steps;
+              explosions.push({
+                x, y,
+                vx: (p1.x + (p2.x - p1.x) * f) * layerScale * 1.25,
+                vy: (p1.y + (p2.y - p1.y) * f) * layerScale * 1.25,
+                life: 1,
+                decay: layerIdx === 0 ? random(0.48, 0.72) : random(0.62, 0.9),
+                color: layerIdx === 0 ? color : "#fff8dc",
+                size: layerIdx === 0 ? random(1.9, 2.9) : random(1.4, 2.1),
+                dragFactor: 0.962,
+                gravityScale: 0.3
+              });
+            }
+          }
+        });
+        return;
+      }
+
+      if (shape === "spiral") {
+        const arms = 3;
+        const perArm = mobile ? 28 : 42;
+        const maxR = Math.min(W, H) * (mobile ? 0.2 : 0.24);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const baseRot = random(0, Math.PI * 2);
+
+        for (let a = 0; a < arms; a++) {
+          const armOffset = (a / arms) * Math.PI * 2;
+          for (let i = 1; i <= perArm; i++) {
+            const f = i / perArm;
+            const angle = baseRot + armOffset + dir * f * Math.PI * 2.2;
+            const r = f * maxR;
+            explosions.push({
+              x, y,
+              vx: Math.cos(angle) * r,
+              vy: Math.sin(angle) * r,
+              life: 1,
+              decay: random(0.48, 0.78),
+              color: i % 4 === 0 ? "#ffffff" : color,
+              size: 1.5 + f * 1.6,
+              dragFactor: 0.968,
+              gravityScale: 0.35
+            });
+          }
+        }
+        return;
+      }
+
+      if (shape === "doubleRing") {
+        const outerCount = mobile ? 55 : 85;
+        const innerCount = mobile ? 32 : 48;
+        const outerSpeed = Math.min(W, H) * (mobile ? 0.2 : 0.22);
+        const innerSpeed = outerSpeed * 0.55;
+
+        for (let i = 0; i < outerCount; i++) {
+          const a = (i / outerCount) * Math.PI * 2;
+          explosions.push({
+            x, y,
+            vx: Math.cos(a) * outerSpeed,
+            vy: Math.sin(a) * outerSpeed,
+            life: 1,
+            decay: random(0.5, 0.78),
+            color,
+            size: random(2.0, 3.0),
+            dragFactor: 0.965,
+            gravityScale: 0.45
+          });
+        }
+        for (let i = 0; i < innerCount; i++) {
+          const a = (i / innerCount) * Math.PI * 2;
+          explosions.push({
+            x, y,
+            vx: Math.cos(a) * innerSpeed,
+            vy: Math.sin(a) * innerSpeed,
+            life: 1,
+            decay: random(0.58, 0.88),
+            color: "#fff8dc",
+            size: random(1.5, 2.3),
+            dragFactor: 0.965,
+            gravityScale: 0.45
+          });
+        }
+        return;
+      }
+
+      if (shape === "smiley") {
+        const scale = Math.min(W, H) * (mobile ? 0.14 : 0.17);
+        const ringCount = mobile ? 56 : 80;
+        const faceColor = "#ffd966";
+
+        for (let i = 0; i < ringCount; i++) {
+          const a = (i / ringCount) * Math.PI * 2;
+          explosions.push({
+            x, y,
+            vx: Math.cos(a) * scale,
+            vy: Math.sin(a) * scale,
+            life: 1,
+            decay: random(0.46, 0.68),
+            color: faceColor,
+            size: random(2.0, 2.8),
+            dragFactor: 0.96,
+            gravityScale: 0.25
+          });
+        }
+        // Eyes
+        [-0.36, 0.36].forEach((ex) => {
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            explosions.push({
+              x, y,
+              vx: ex * scale + Math.cos(a) * scale * 0.08,
+              vy: -0.28 * scale + Math.sin(a) * scale * 0.08,
+              life: 1,
+              decay: random(0.48, 0.68),
+              color: "#fff8dc",
+              size: random(1.9, 2.5),
+              dragFactor: 0.96,
+              gravityScale: 0.25
+            });
+          }
+        });
+        // Smile arc
+        const smileCount = mobile ? 18 : 26;
+        for (let i = 0; i < smileCount; i++) {
+          const a = Math.PI * 0.2 + (i / (smileCount - 1)) * Math.PI * 0.6;
+          explosions.push({
+            x, y,
+            vx: Math.cos(a) * scale * 0.56,
+            vy: Math.sin(a) * scale * 0.52 - scale * 0.02,
+            life: 1,
+            decay: random(0.48, 0.68),
+            color: "#fff8dc",
+            size: random(1.9, 2.6),
+            dragFactor: 0.96,
+            gravityScale: 0.25
+          });
+        }
+        return;
+      }
+
       const count = mobile ? 65 : 105;
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2 + random(-0.08, 0.08);
-        const speed = random(80, 225);
-        let vx, vy;
-
-        if (shape === "star") {
-          const radius = speed * (i % 2 ? 0.55 : 1.38);
-          vx = Math.cos(angle) * radius;
-          vy = Math.sin(angle) * radius;
-        } else if (shape === "ring") {
-          vx = Math.cos(angle) * 190;
-          vy = Math.sin(angle) * 190;
-        } else {
-          const burstSpeed = random(55, 245);
-          vx = Math.cos(angle) * burstSpeed;
-          vy = Math.sin(angle) * burstSpeed;
-        }
-
+        const burstSpeed = random(55, 245);
         explosions.push({
-          x, y, vx, vy,
+          x, y,
+          vx: Math.cos(angle) * burstSpeed,
+          vy: Math.sin(angle) * burstSpeed,
           life: 1,
           decay: random(0.55, 0.9),
           color,
